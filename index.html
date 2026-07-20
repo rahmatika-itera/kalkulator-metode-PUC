@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Aktuaria PSAK 219 — Metode PUC</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#0F2A3D; --ink-soft:#3E5A6B; --line:#DCE7E4; --paper:#F4FAF8; --panel:#FFFFFF;
+    --indigo:#0072BC; --indigo-deep:#00457C; --clay:#00A651; --teal:#00A651;
+    --amber:#F2A900; --rose:#D1483C; --accent-bg:#E6F4EC; --mono:'IBM Plex Mono','SF Mono',monospace;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper); color:var(--ink); font-family:'Poppins',sans-serif; font-size:14.5px; line-height:1.5;}
+  h1,h2,h3,h4{font-family:'Poppins',sans-serif; font-weight:600; color:var(--indigo-deep); margin:0 0 6px 0;}
+  code,.mono{font-family:var(--mono);}
+  .app-shell{display:grid; grid-template-columns:340px 1fr; min-height:100vh;}
+  @media (max-width:980px){ .app-shell{grid-template-columns:1fr;} .sidebar{position:static !important;} }
+  .sidebar{background:var(--indigo-deep); color:#EDEBFA; padding:28px 22px 40px 22px; position:sticky; top:0; height:100vh; overflow-y:auto; border-right:1px solid #003A66;}
+  .brand{margin-bottom:22px;}
+  .brand .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#B8D9EC; margin-bottom:6px;}
+  .brand h1{color:#fff; font-size:23px; line-height:1.15; margin-bottom:4px;}
+  .brand p{color:#CFE7F1; font-size:12.5px; margin:0;}
+  .side-section{margin-top:22px; padding-top:18px; border-top:1px solid rgba(255,255,255,0.14);}
+  .side-section:first-of-type{border-top:none; margin-top:20px; padding-top:0;}
+  .side-label{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#9FD3E8; margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .side-label .num{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:#00A651; color:#fff; font-size:10px; font-weight:600;}
+  .file-drop{border:1.5px dashed #4FA9D6; border-radius:8px; padding:14px 12px; background:rgba(255,255,255,0.03); margin-bottom:10px;}
+  .file-drop label{display:block; font-size:12.5px; color:#DAF0F5; margin-bottom:8px; font-weight:500;}
+  .file-drop input[type=file]{width:100%; font-size:12px; color:#C7E3EE;}
+  .file-status{font-size:11.5px; margin-top:6px; color:#8CE0C9;}
+  .file-status.pending{color:#F2C879;}
+  .file-status.error{color:#F0A1A1;}
+  .sidebar select,.sidebar input[type=date],.sidebar input[type=text],.sidebar input[type=number]{
+    width:100%; padding:7px 9px; border-radius:6px; border:1px solid #1F6FA0; background:#0D5586; color:#F1FBFF; font-size:12.5px; margin-bottom:8px; font-family:'Poppins',sans-serif;}
+  .sidebar select:focus,.sidebar input:focus{outline:2px solid #5FC3E8; outline-offset:1px;}
+  .field-row{margin-bottom:10px;}
+  .field-row label{display:block; font-size:11.5px; color:#B8D9EC; margin-bottom:4px;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 16px; border-radius:7px; border:none; font-size:13.5px; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif; transition:transform .12s ease, box-shadow .12s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--clay); color:#fff; width:100%; padding:13px;}
+  .btn-primary:hover{box-shadow:0 4px 14px rgba(0,166,81,0.4);}
+  .btn-primary:disabled{background:#4E7E92; cursor:not-allowed; box-shadow:none;}
+  .btn-ghost{background:transparent; color:#DAF0F5; border:1px solid #4FA9D6; width:100%; margin-top:8px; padding:9px;}
+  .btn-ghost:hover{background:rgba(255,255,255,0.06);}
+  .btn-small{background:var(--indigo); color:#fff; padding:6px 12px; font-size:12px;}
+  .run-status{font-size:12px; margin-top:10px; color:#B8D9EC; min-height:16px;}
+  .main{padding:34px 42px 80px 42px; max-width:1220px;}
+  .top-tabs{display:flex; gap:4px; flex-wrap:wrap; border-bottom:2px solid var(--line); margin-bottom:28px; position:sticky; top:0; background:var(--paper); z-index:5; padding-top:4px;}
+  .tab-btn{padding:10px 16px; font-size:13px; font-weight:600; font-family:'Poppins',sans-serif; color:var(--ink-soft); background:transparent; border:none; cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px;}
+  .tab-btn.active{color:var(--indigo-deep); border-bottom-color:var(--clay);}
+  .tab-btn:hover{color:var(--indigo-deep);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  .empty-state{padding:60px 30px; text-align:center; color:var(--ink-soft); border:1.5px dashed var(--line); border-radius:10px; background:var(--panel);}
+  .empty-state h3{color:var(--ink-soft);}
+  .kpi-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px;}
+  @media (max-width:760px){.kpi-grid{grid-template-columns:1fr;}}
+  .kpi-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 18px 16px 18px; border-top:3px solid var(--indigo);}
+  .kpi-card.teal{border-top-color:var(--teal);}
+  .kpi-card.amber{border-top-color:var(--amber);}
+  .kpi-card .kpi-label{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:8px;}
+  .kpi-card .kpi-value{font-family:'Poppins',sans-serif; font-size:23px; font-weight:600; color:var(--indigo-deep);}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:22px;}
+  .panel h3{font-size:16px; margin-bottom:14px;}
+  .panel-grid-2{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  @media (max-width:760px){.panel-grid-2{grid-template-columns:1fr;}}
+  .note{background:var(--accent-bg); border-left:3px solid var(--clay); padding:10px 14px; border-radius:5px; font-size:13px; color:var(--ink-soft); margin:12px 0;}
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th,td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--line);}
+  th{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); background:#EAF6F0;}
+  tr:hover td{background:#F7FCFA;}
+  .table-scroll{overflow-x:auto; max-height:480px; overflow-y:auto; border:1px solid var(--line); border-radius:6px;}
+  .num-cell{font-family:var(--mono); font-size:12.5px; text-align:right;}
+  .year-tabs{display:flex; gap:6px; margin-bottom:16px;}
+  .year-tab{padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; font-size:12.5px; font-weight:600; cursor:pointer; color:var(--ink-soft);}
+  .year-tab.active{background:var(--indigo); color:#fff; border-color:var(--indigo);}
+  .asumsi-year-block{display:none;}
+  .asumsi-year-block.active{display:block;}
+  .grid-form{display:grid; grid-template-columns:1fr 1fr; gap:14px 20px;}
+  @media (max-width:700px){.grid-form{grid-template-columns:1fr;}}
+  .form-field label{display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:4px;}
+  .form-field input,.form-field select{width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--line); font-size:13px; font-family:'Poppins',sans-serif;}
+  .form-field{margin-bottom:10px;}
+  .form-field .hint{font-size:11px; color:#8A8778; margin-top:3px;}
+  .radio-row{display:flex; gap:16px; margin-bottom:10px; flex-wrap:wrap;}
+  .radio-row label{font-size:12.5px; display:flex; align-items:center; gap:5px; font-weight:500; color:var(--ink-soft);}
+  .subblock{display:none;}
+  .subblock.active{display:block;}
+  .chart-box{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:20px;}
+  canvas{max-width:100%;}
+  .footer-note{font-size:12px; color:#8A8778; text-align:center; margin-top:40px; padding-top:20px; border-top:1px solid var(--line);}
+  .badge{display:inline-block; padding:2px 8px; border-radius:20px; font-size:10.5px; font-weight:600; font-family:var(--mono);}
+  .badge-pos{background:#FCE9E4; color:var(--rose);}
+  .badge-neg{background:#E1F2ED; color:var(--teal);}
+  .flow-box{border:2px solid var(--indigo); border-radius:8px; padding:14px 18px; background:#fff; box-shadow:0 1px 4px rgba(15,23,42,0.08); margin-bottom:4px;}
+  .flow-num{display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--indigo); color:#fff; font-weight:bold; margin-right:10px;}
+  .flow-arrow{text-align:center; font-size:22px; color:#9FB6BF; margin:2px 0;}
+  h4.subhead{margin-top:18px; margin-bottom:8px; font-size:14px; color:var(--indigo-deep);}
+  ::selection{background:#CDEBD9;}
+  a{color:var(--indigo);}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="eyebrow">Kelompok 1 &middot; Aktuaria</div>
+      <h1>PSAK&nbsp;219<br>Kalkulator PUC</h1>
+      <p>Program Pesangon &mdash; semua perhitungan berjalan langsung di browser, tidak ada data terkirim ke server.</p>
+    </div>
+
+    <div class="side-section">
+      <div class="side-label"><span class="num">1</span> Data Pegawai</div>
+      <div class="file-drop">
+        <label for="file-pegawai">Upload Data Pegawai (.xlsx, boleh beberapa sheet)</label>
+        <input type="file" id="file-pegawai" accept=".xlsx,.xls">
+        <div class="file-status pending" id="status-pegawai">Belum ada file diupload</div>
+      </div>
+      <div id="pegawai-sheet-picker" style="display:none;">
+        <div class="field-row"><label>Sheet berisi Data Pegawai</label><select id="pick-sheet-pegawai"></select></div>
+      </div>
+      <div id="pegawai-mapping" style="display:none;">
+        <div class="field-row"><label>Kolom Nama/ID</label><select id="map-nama"></select></div>
+        <div class="field-row"><label>Kolom Tanggal Lahir</label><select id="map-tgllahir"></select></div>
+        <div class="field-row"><label>Kolom Tanggal Masuk Kerja</label><select id="map-tglmasuk"></select></div>
+        <div class="field-row"><label>Kolom Jenis Kelamin (L/P)</label><select id="map-gender"></select></div>
+        <div class="field-row"><label>Kolom Level/Jabatan</label><select id="map-level"></select></div>
+        <div class="field-row" style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.14);">
+          <label>Sumber Gaji Pokok (nilai Tahun 2024/opening)</label>
+          <div class="radio-row" style="color:#DAF0F5;">
+            <label><input type="radio" name="gaji-source" value="kolom" checked> Ada kolom gaji</label>
+            <label><input type="radio" name="gaji-source" value="level"> Dari sheet Gaji per Level</label>
+          </div>
+        </div>
+        <div id="gaji-kolom-picker">
+          <div class="field-row"><label>Kolom Gaji Pokok</label><select id="map-gaji"></select></div>
+        </div>
+        <div id="gaji-level-picker" style="display:none;">
+          <div class="field-row"><label>Sheet berisi Tabel Gaji per Level</label><select id="pick-sheet-gaji"></select></div>
+          <div class="field-row"><label>Kolom Level (di sheet gaji)</label><select id="map-gajilevel-level"></select></div>
+          <div class="field-row"><label>Kolom Nominal Gaji (di sheet gaji)</label><select id="map-gajilevel-nominal"></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-section">
+      <div class="side-label"><span class="num">1b</span> Pegawai Baru / Klaster Tambahan</div>
+      <p style="font-size:11.5px; color:#B8D9EC; margin:0 0 10px 0;">Untuk pegawai baru yang masuk di tahun tertentu (2025/2026), atau klaster data terpisah. Struktur kolom sebaiknya sama dengan file utama.</p>
+      <div id="extra-batches-container"></div>
+      <button class="btn btn-ghost" id="btn-add-batch" type="button">+ Tambah Data Pegawai</button>
+    </div>
+
+    <div class="side-section">
+      <div class="side-label"><span class="num">2</span> Tabel Mortalita</div>
+      <div class="file-drop">
+        <label for="file-mortalita">Upload Tabel Mortalita (.xlsx, bebas format)</label>
+        <input type="file" id="file-mortalita" accept=".xlsx,.xls">
+        <div class="file-status pending" id="status-mortalita">Belum ada file diupload</div>
+      </div>
+      <div id="mortalita-mapping" style="display:none;">
+        <div class="field-row"><label>Kolom Usia</label><select id="map-usia"></select></div>
+        <div class="field-row"><label>Kolom qx Laki-laki</label><select id="map-qxl"></select></div>
+        <div class="field-row"><label>Kolom qx Perempuan</label><select id="map-qxp"></select></div>
+      </div>
+    </div>
+
+    <div class="side-section">
+      <div class="side-label"><span class="num">3</span> Tanggal Valuasi</div>
+      <div class="field-row"><label>Opening (2024)</label><input type="date" id="tgl-2024" value="2024-12-31"></div>
+      <div class="field-row"><label>Tahun 1 (2025)</label><input type="date" id="tgl-2025" value="2025-12-31"></div>
+      <div class="field-row"><label>Tahun 2 (2026)</label><input type="date" id="tgl-2026" value="2026-12-31"></div>
+    </div>
+
+    <div class="side-section">
+      <div class="side-label"><span class="num">4</span> Jalankan</div>
+      <p style="font-size:12px; color:#B8D9EC; margin-bottom:10px;">Atur seluruh asumsi (diskonto, kenaikan gaji, resign, cacat, pengali manfaat) di tab <strong>"Pengaturan Asumsi"</strong> sebelum menjalankan.</p>
+      <button class="btn btn-primary" id="btn-run" disabled>Jalankan Perhitungan</button>
+      <button class="btn btn-ghost" id="btn-export" style="display:none;">Download Hasil (Excel)</button>
+      <div class="run-status" id="run-status"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top-tabs" id="top-tabs">
+      <button class="tab-btn active" data-tab="tab-asumsi">Pengaturan Asumsi</button>
+      <button class="tab-btn" data-tab="tab-ringkasan">Ringkasan</button>
+      <button class="tab-btn" data-tab="tab-metode">Metode PUC</button>
+      <button class="tab-btn" data-tab="tab-detail">Sheet Perhitungan</button>
+      <button class="tab-btn" data-tab="tab-proyeksi">Proyeksi Jangka Panjang</button>
+      <button class="tab-btn" data-tab="tab-lk">Laporan Keuangan</button>
+      <button class="tab-btn" data-tab="tab-sensitivitas">Sensitivitas</button>
+      <button class="tab-btn" data-tab="tab-dashboard">Dashboard Visual</button>
+    </div>
+
+    <div id="tab-asumsi" class="tab-panel active"></div>
+    <div id="tab-ringkasan" class="tab-panel"></div>
+    <div id="tab-metode" class="tab-panel"></div>
+    <div id="tab-detail" class="tab-panel"></div>
+    <div id="tab-proyeksi" class="tab-panel"></div>
+    <div id="tab-lk" class="tab-panel"></div>
+    <div id="tab-sensitivitas" class="tab-panel"></div>
+    <div id="tab-dashboard" class="tab-panel"></div>
+
+    <div class="footer-note">Kalkulator Aktuaria PSAK 219 (Metode Projected Unit Credit, multi-dekremen) — dijalankan sepenuhnya di browser. Hasil bersifat ilustratif untuk keperluan akademik/tugas kelompok, bukan opini aktuaria formal.</div>
+  </main>
+
+</div>
+
+<script>
+/* ============================================================
+   KALKULATOR PSAK 219 - ENGINE JS (port dari Shiny app R)
+   ============================================================ */
+
+const YEARS = [2024, 2025, 2026];
+
+function defaultAsumsiTahun(){
+  return {
+    diskonto: 0.10,
+    kenaikanGaji: 0.08,
+    usiaPensiun: 55,
+    resignMetode: 'flat',        // 'flat' | 'tiered'
+    resignFlat: 0.05,
+    resignBands: { b0_1:0.10, b1_3:0.07, b3_5:0.05, b5_10:0.03, b10plus:0.01 },
+    cacatMetode: 'qx',           // 'qx' | 'flat'
+    cacatPct: 0.10,              // persentase dari qx
+    cacatFlat: 0.001,
+    pengaliPesangon: { resign:0, pensiun:2, meninggal:2, cacat:2 },
+    pengaliPMK:      { resign:2, pensiun:1, meninggal:1, cacat:2 }
+  };
+}
+
+const state = {
+  pegawaiRows: null, pegawaiCols: [], pegawaiWB: null,
+  mapPeg: { nama:null, tgllahir:null, tglmasuk:null, gender:null, gaji:null, level:null },
+  gajiSource: 'kolom',
+  gajiByLevel: {}, gajiLevelCols: [], gajiLevelRows: null,
+  extraBatches: {}, // { id: {rows, cols, startYear, wb, ready} }
+  mortalitaRows: null, mortalitaCols: [], mortTable: {},
+  assumptions: { 2024: defaultAsumsiTahun(), 2025: defaultAsumsiTahun(), 2026: defaultAsumsiTahun() },
+  results: null
+};
+
+function fmtIDR(x){ if (x===null||x===undefined||isNaN(x)) return '-'; const neg = x<0; const v = Math.round(Math.abs(x)).toLocaleString('id-ID'); return (neg?'(':'') + 'Rp ' + v + (neg?')':''); }
+function fmtPct(x){ if (x===null||x===undefined||isNaN(x)) return '-'; return (x*100).toFixed(2) + '%'; }
+function fmtNum(x, d=2){ if (x===null||x===undefined||isNaN(x)) return '-'; return Number(x).toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d}); }
+
+function excelDateToJSDate(v){
+  if (v===null||v===undefined||v==='') return null;
+  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400 * 1000));
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+function yearsBetween(d1, d2){ if (!d1||!d2) return null; return (d2-d1)/(365.25*86400*1000); }
+
+/* ---------------- FILE READING HELPERS ---------------- */
+
+function readWorkbook(file, cb){
+  const reader = new FileReader();
+  reader.onload = e=>{ try{ cb(null, XLSX.read(e.target.result, {type:'array', cellDates:false})); }catch(err){ cb(err,null); } };
+  reader.onerror = ()=>cb(new Error('Gagal membaca file'), null);
+  reader.readAsArrayBuffer(file);
+}
+function sheetToRows(wb, sheetName){ return XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, defval:null}); }
+function fillSheetSelect(sel, sheetNames, guess){
+  sel.innerHTML='';
+  sheetNames.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o); });
+  if (guess){ let best=sheetNames[0]; for (const s of sheetNames){ if (guess.some(k=>s.toLowerCase().includes(k))){ best=s; break; } } sel.value=best; }
+}
+function fillSelect(sel, cols, guess){
+  sel.innerHTML='';
+  cols.forEach((c,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=c; sel.appendChild(o); });
+  if (guess){ let best=0; for (let i=0;i<cols.length;i++){ if (guess.some(k=>String(cols[i]).toLowerCase().includes(k))){ best=i; break; } } sel.value=best; }
+}
+
+document.getElementById('file-pegawai').addEventListener('change', function(e){
+  const f=e.target.files[0]; if(!f) return;
+  const statusEl=document.getElementById('status-pegawai');
+  statusEl.className='file-status pending'; statusEl.textContent='Membaca file...';
+  readWorkbook(f, (err, wb)=>{
+    if (err||!wb||!wb.SheetNames.length){ statusEl.className='file-status error'; statusEl.textContent='Gagal membaca file'; return; }
+    state.pegawaiWB = wb;
+    statusEl.className='file-status'; statusEl.textContent=`Berhasil dibaca: ${wb.SheetNames.length} sheet ditemukan`;
+    if (wb.SheetNames.length>1){
+      document.getElementById('pegawai-sheet-picker').style.display='block';
+      fillSheetSelect(document.getElementById('pick-sheet-pegawai'), wb.SheetNames, ['pegawai','data','employee']);
+      fillSheetSelect(document.getElementById('pick-sheet-gaji'), wb.SheetNames, ['gaji','salary']);
+    } else {
+      document.getElementById('pegawai-sheet-picker').style.display='none';
+    }
+    loadPegawaiFromSheet(wb.SheetNames.length>1 ? document.getElementById('pick-sheet-pegawai').value : wb.SheetNames[0]);
+  });
+});
+
+function loadPegawaiFromSheet(sheetName){
+  const wb = state.pegawaiWB; if (!wb) return;
+  const rows = sheetToRows(wb, sheetName);
+  if (!rows||rows.length<2){ document.getElementById('status-pegawai').className='file-status error'; document.getElementById('status-pegawai').textContent='Sheet kosong/tidak valid'; return; }
+  state.pegawaiCols = rows[0].map(c=>c===null?'(kosong)':String(c));
+  state.pegawaiRows = rows.slice(1).filter(r=>r.some(v=>v!==null && v!==''));
+  document.getElementById('status-pegawai').className='file-status';
+  document.getElementById('status-pegawai').textContent = `Berhasil: ${state.pegawaiRows.length} baris pegawai dari sheet "${sheetName}"`;
+  document.getElementById('pegawai-mapping').style.display='block';
+  fillSelect(document.getElementById('map-nama'), state.pegawaiCols, ['nama','name','id']);
+  fillSelect(document.getElementById('map-tgllahir'), state.pegawaiCols, ['lahir','birth']);
+  fillSelect(document.getElementById('map-tglmasuk'), state.pegawaiCols, ['masuk','join','mulai']);
+  fillSelect(document.getElementById('map-gender'), state.pegawaiCols, ['kelamin','gender','jk']);
+  fillSelect(document.getElementById('map-level'), state.pegawaiCols, ['level','jabatan','posisi']);
+  fillSelect(document.getElementById('map-gaji'), state.pegawaiCols, ['gaji','salary']);
+  checkReadyToRun();
+}
+document.getElementById('pick-sheet-pegawai').addEventListener('change', function(){ loadPegawaiFromSheet(this.value); });
+document.getElementById('pick-sheet-gaji').addEventListener('change', function(){ loadGajiLevelSheet(this.value); });
+
+function loadGajiLevelSheet(sheetName){
+  const wb = state.pegawaiWB; if (!wb||!sheetName) return;
+  const rows = sheetToRows(wb, sheetName); if (!rows||rows.length<2) return;
+  const cols = rows[0].map(c=>c===null?'(kosong)':String(c));
+  state.gajiLevelCols = cols;
+  state.gajiLevelRows = rows.slice(1).filter(r=>r.some(v=>v!==null && v!==''));
+  fillSelect(document.getElementById('map-gajilevel-level'), cols, ['level','jabatan','posisi']);
+  fillSelect(document.getElementById('map-gajilevel-nominal'), cols, ['gaji','nominal','salary']);
+}
+document.querySelectorAll('input[name="gaji-source"]').forEach(radio=>{
+  radio.addEventListener('change', function(){
+    state.gajiSource = this.value;
+    if (this.value==='kolom'){ document.getElementById('gaji-kolom-picker').style.display='block'; document.getElementById('gaji-level-picker').style.display='none'; }
+    else{
+      document.getElementById('gaji-kolom-picker').style.display='none'; document.getElementById('gaji-level-picker').style.display='block';
+      const wb = state.pegawaiWB; if (wb && wb.SheetNames.length>1) loadGajiLevelSheet(document.getElementById('pick-sheet-gaji').value);
+    }
+  });
+});
+
+document.getElementById('file-mortalita').addEventListener('change', function(e){
+  const f=e.target.files[0]; if(!f) return;
+  const statusEl=document.getElementById('status-mortalita');
+  statusEl.className='file-status pending'; statusEl.textContent='Membaca file...';
+  readWorkbook(f, (err, wb)=>{
+    if (err||!wb||!wb.SheetNames.length){ statusEl.className='file-status error'; statusEl.textContent='Gagal membaca file'; return; }
+    const rows = sheetToRows(wb, wb.SheetNames[0]);
+    if (!rows||rows.length<2){ statusEl.className='file-status error'; statusEl.textContent='Sheet kosong/tidak valid'; return; }
+    state.mortalitaCols = rows[0].map(c=>c===null?'(kosong)':String(c));
+    state.mortalitaRows = rows.slice(1).filter(r=>r.some(v=>v!==null && v!==''));
+    statusEl.className='file-status'; statusEl.textContent = `Berhasil: ${state.mortalitaRows.length} baris usia terbaca`;
+    document.getElementById('mortalita-mapping').style.display='block';
+    fillSelect(document.getElementById('map-usia'), state.mortalitaCols, ['usia','umur','age']);
+    fillSelect(document.getElementById('map-qxl'), state.mortalitaCols, ['laki','male','l']);
+    fillSelect(document.getElementById('map-qxp'), state.mortalitaCols, ['perempuan','female','wanita','p']);
+    checkReadyToRun();
+  });
+});
+
+function checkReadyToRun(){
+  const ready = state.pegawaiRows && state.mortalitaRows;
+  document.getElementById('btn-run').disabled = !ready;
+  document.getElementById('run-status').textContent = ready ? 'Siap dijalankan.' : 'Menunggu kedua file diupload...';
+}
+
+/* ---------------- BATCH PEGAWAI TAMBAHAN ---------------- */
+
+const KLASTER_USIA = [
+  { key:'fresh_grad', label:'Fresh Graduate', labelUsia:'~23 tahun', usiaDefault:23 },
+  { key:'mid_career', label:'Karyawan Menengah (Mid Career)', labelUsia:'~35 tahun', usiaDefault:35 },
+  { key:'senior', label:'Senior / Mendekati Pensiun', labelUsia:'~50 tahun', usiaDefault:50 },
+];
+
+function getDetectedLevels(){
+  if (!state.pegawaiRows || !state.pegawaiCols.length) return [];
+  const levelSelect = document.getElementById('map-level');
+  if (!levelSelect || levelSelect.value===''||levelSelect.value===undefined) return [];
+  const idx = parseInt(levelSelect.value);
+  if (isNaN(idx)) return [];
+  const set = new Set();
+  state.pegawaiRows.forEach(r=>{ if (r[idx]!==null && r[idx]!=='') set.add(String(r[idx])); });
+  return Array.from(set).sort();
+}
+
+let batchCounter = 0;
+function addBatchRow(){
+  batchCounter++;
+  const id = 'batch'+batchCounter;
+  state.extraBatches[id] = {
+    mode:'manual', startYear:2025, ready:false,
+    rows:null, cols:null, wb:null,
+    manual: { fresh_grad:{jumlah:0,gender:'L',level:''}, mid_career:{jumlah:0,gender:'L',level:''}, senior:{jumlah:0,gender:'L',level:''} }
+  };
+  const levels = getDetectedLevels();
+  const levelOptions = levels.length ? levels.map(l=>`<option value="${l}">${l}</option>`).join('') : `<option value="">(upload data pegawai utama dulu)</option>`;
+
+  const wrap = document.createElement('div');
+  wrap.className='file-drop'; wrap.id=id+'-wrap';
+  wrap.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <label style="margin:0;">Data Pegawai Tambahan #${batchCounter}</label>
+      <button type="button" class="btn-small" style="background:#8A3B3B; padding:3px 8px; font-size:11px;" data-remove="${id}">Hapus</button>
+    </div>
+    <div class="field-row"><label>Berlaku Mulai Tahun</label>
+      <select data-batchyear="${id}"><option value="2024">2024 (opening)</option><option value="2025" selected>2025</option><option value="2026">2026</option></select>
+    </div>
+    <div class="radio-row" style="color:#DAF0F5; margin-bottom:10px;">
+      <label><input type="radio" name="batchmode-${id}" value="manual" checked> Input Manual (3 Klaster Usia)</label>
+      <label><input type="radio" name="batchmode-${id}" value="upload"> Upload Excel</label>
+    </div>
+
+    <div id="${id}-manual-section">
+      <div style="font-size:11px; color:#B8D9EC; margin-bottom:8px;">Isi jumlah 0 kalau klaster tidak dipakai. Usia sudah ditetapkan per klaster. Tanggal masuk diasumsikan 1 Januari tahun berlaku.
+        <a href="#" data-refresh-level="${id}" style="color:#8CE0C9;">(refresh daftar level)</a>
+      </div>
+      ${KLASTER_USIA.map(kl=>`
+        <div style="background:rgba(255,255,255,0.05); border-radius:6px; padding:10px; margin-bottom:8px;">
+          <b style="font-size:12.5px;">${kl.label}</b> <span style="font-size:11px; color:#B8D9EC;">(usia saat masuk ${kl.labelUsia})</span>
+          <div class="field-row" style="margin-top:6px;"><label>Jumlah</label><input type="number" min="0" value="0" data-manual="${id}-${kl.key}-jumlah"></div>
+          <div class="field-row"><label>Gender</label>
+            <select data-manual="${id}-${kl.key}-gender"><option value="L">Laki-Laki</option><option value="P">Perempuan</option></select>
+          </div>
+          <div class="field-row"><label>Level</label>
+            <select data-manual="${id}-${kl.key}-level" data-levelselect="${id}">${levelOptions}</select>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div id="${id}-upload-section" style="display:none;">
+      <input type="file" accept=".xlsx,.xls" data-batchfile="${id}">
+      <div id="${id}-sheetpicker" style="display:none; margin-top:8px;"><select data-batchsheet="${id}" style="margin-bottom:6px;"></select></div>
+    </div>
+
+    <div class="file-status pending" id="${id}-status">Isi jumlah klaster (manual) atau upload file.</div>`;
+  document.getElementById('extra-batches-container').appendChild(wrap);
+
+  wrap.querySelector(`[data-remove="${id}"]`).addEventListener('click', ()=>{ delete state.extraBatches[id]; wrap.remove(); checkReadyToRun(); });
+  wrap.querySelector(`[data-batchyear="${id}"]`).addEventListener('change', function(){ state.extraBatches[id].startYear = parseInt(this.value); updateManualStatus(id); });
+
+  wrap.querySelectorAll(`input[name="batchmode-${id}"]`).forEach(radio=>{
+    radio.addEventListener('change', function(){
+      state.extraBatches[id].mode = this.value;
+      document.getElementById(id+'-manual-section').style.display = this.value==='manual' ? 'block' : 'none';
+      document.getElementById(id+'-upload-section').style.display = this.value==='upload' ? 'block' : 'none';
+      updateManualStatus(id);
+    });
+  });
+
+  wrap.querySelectorAll(`[data-manual^="${id}-"]`).forEach(inp=>{
+    inp.addEventListener('input', function(){
+      const parts = this.dataset.manual.split('-'); // id, clusterKey, field
+      const clusterKey = parts[1], field = parts[2];
+      const val = field==='jumlah' ? (parseInt(this.value)||0) : this.value;
+      state.extraBatches[id].manual[clusterKey][field] = val;
+      updateManualStatus(id);
+    });
+  });
+
+  wrap.querySelector(`[data-refresh-level="${id}"]`).addEventListener('click', function(e){
+    e.preventDefault();
+    const lv = getDetectedLevels();
+    wrap.querySelectorAll(`[data-levelselect="${id}"]`).forEach(sel=>{
+      const cur = sel.value;
+      sel.innerHTML = lv.length ? lv.map(l=>`<option value="${l}">${l}</option>`).join('') : `<option value="">(upload data pegawai utama dulu)</option>`;
+      if (lv.includes(cur)) sel.value = cur;
+    });
+  });
+
+  wrap.querySelector(`[data-batchfile="${id}"]`).addEventListener('change', function(e){
+    const f=e.target.files[0]; if(!f) return;
+    const statusEl=document.getElementById(id+'-status');
+    statusEl.className='file-status pending'; statusEl.textContent='Membaca file...';
+    readWorkbook(f, (err, wb)=>{
+      if (err||!wb||!wb.SheetNames.length){ statusEl.className='file-status error'; statusEl.textContent='Gagal membaca file'; return; }
+      state.extraBatches[id].wb = wb;
+      if (wb.SheetNames.length>1){
+        const picker=document.getElementById(id+'-sheetpicker'); picker.style.display='block';
+        fillSheetSelect(picker.querySelector('select'), wb.SheetNames, ['pegawai','data']);
+        loadBatchSheet(id, picker.querySelector('select').value);
+        picker.querySelector('select').addEventListener('change', function(){ loadBatchSheet(id, this.value); });
+      } else loadBatchSheet(id, wb.SheetNames[0]);
+    });
+  });
+}
+
+function updateManualStatus(id){
+  const b = state.extraBatches[id]; if (!b || b.mode!=='manual') return;
+  const total = KLASTER_USIA.reduce((sum,kl)=>sum + (b.manual[kl.key].jumlah||0), 0);
+  const statusEl = document.getElementById(id+'-status');
+  if (!statusEl) return;
+  if (total>0){ statusEl.className='file-status'; statusEl.textContent = `${total} pegawai baru (manual) berlaku mulai tahun ${b.startYear}.`; b.ready = true; }
+  else { statusEl.className='file-status pending'; statusEl.textContent = 'Isi jumlah minimal 1 klaster.'; b.ready = false; }
+  checkReadyToRun();
+}
+
+function loadBatchSheet(id, sheetName){
+  const b = state.extraBatches[id]; if (!b||!b.wb) return;
+  const rows = sheetToRows(b.wb, sheetName);
+  if (!rows||rows.length<2){ document.getElementById(id+'-status').className='file-status error'; document.getElementById(id+'-status').textContent='Sheet kosong/tidak valid'; return; }
+  b.cols = rows[0].map(c=>c===null?'(kosong)':String(c));
+  b.rows = rows.slice(1).filter(r=>r.some(v=>v!==null && v!==''));
+  b.ready = true;
+  const statusEl = document.getElementById(id+'-status');
+  if (state.pegawaiCols.length && b.cols.length !== state.pegawaiCols.length){
+    statusEl.className='file-status error';
+    statusEl.textContent = `Peringatan: jumlah kolom (${b.cols.length}) berbeda dari file utama (${state.pegawaiCols.length}).`;
+  } else { statusEl.className='file-status'; statusEl.textContent = `Berhasil: ${b.rows.length} baris pegawai tambahan`; }
+  checkReadyToRun();
+}
+document.getElementById('btn-add-batch').addEventListener('click', addBatchRow);
+
+/* ---------------- ASUMSI TAB RENDER ---------------- */
+
+function renderAsumsiTab(){
+  const el = document.getElementById('tab-asumsi');
+  const yearTabsHtml = YEARS.map((y,i)=>`<button class="year-tab ${i===0?'active':''}" data-y="${y}">${y}</button>`).join('');
+  const blocksHtml = YEARS.map((y,i)=>{
+    const a = state.assumptions[y];
+    return `
+    <div class="asumsi-year-block ${i===0?'active':''}" data-yb="${y}">
+      <h4 class="subhead">Diskonto, Kenaikan Gaji &amp; Usia Pensiun</h4>
+      <div class="grid-form">
+        <div class="form-field"><label>Tingkat Diskonto</label><input type="number" step="0.001" value="${a.diskonto}" data-a="${y}-diskonto"><div class="hint">Desimal, cth 0.10 = 10%</div></div>
+        <div class="form-field"><label>Tingkat Kenaikan Upah</label><input type="number" step="0.001" value="${a.kenaikanGaji}" data-a="${y}-kenaikanGaji"><div class="hint">Desimal, cth 0.08 = 8%</div></div>
+        <div class="form-field"><label>Usia Pensiun Normal</label><input type="number" step="1" value="${a.usiaPensiun}" data-a="${y}-usiaPensiun"></div>
+      </div>
+
+      <h4 class="subhead">Tingkat Undur Diri (Resign)</h4>
+      <div class="radio-row">
+        <label><input type="radio" name="resignMetode-${y}" value="flat" ${a.resignMetode==='flat'?'checked':''}> Flat (semua usia sama)</label>
+        <label><input type="radio" name="resignMetode-${y}" value="tiered" ${a.resignMetode==='tiered'?'checked':''}> Bertingkat sesuai masa kerja</label>
+      </div>
+      <div class="subblock ${a.resignMetode==='flat'?'active':''}" data-resignblock="${y}-flat">
+        <div class="form-field"><label>Tingkat Undur Diri Flat</label><input type="number" step="0.001" value="${a.resignFlat}" data-a="${y}-resignFlat"></div>
+      </div>
+      <div class="subblock ${a.resignMetode==='tiered'?'active':''}" data-resignblock="${y}-tiered">
+        <div class="grid-form">
+          <div class="form-field"><label>Masa kerja &lt; 1 tahun</label><input type="number" step="0.001" value="${a.resignBands.b0_1}" data-a="${y}-resignBands-b0_1"></div>
+          <div class="form-field"><label>Masa kerja 1&ndash;&lt;3 tahun</label><input type="number" step="0.001" value="${a.resignBands.b1_3}" data-a="${y}-resignBands-b1_3"></div>
+          <div class="form-field"><label>Masa kerja 3&ndash;&lt;5 tahun</label><input type="number" step="0.001" value="${a.resignBands.b3_5}" data-a="${y}-resignBands-b3_5"></div>
+          <div class="form-field"><label>Masa kerja 5&ndash;&lt;10 tahun</label><input type="number" step="0.001" value="${a.resignBands.b5_10}" data-a="${y}-resignBands-b5_10"></div>
+          <div class="form-field"><label>Masa kerja &ge;10 tahun</label><input type="number" step="0.001" value="${a.resignBands.b10plus}" data-a="${y}-resignBands-b10plus"></div>
+        </div>
+      </div>
+
+      <h4 class="subhead">Tingkat Cacat</h4>
+      <div class="radio-row">
+        <label><input type="radio" name="cacatMetode-${y}" value="qx" ${a.cacatMetode==='qx'?'checked':''}> Persentase dari Mortalita (qx)</label>
+        <label><input type="radio" name="cacatMetode-${y}" value="flat" ${a.cacatMetode==='flat'?'checked':''}> Flat (langsung %)</label>
+      </div>
+      <div class="subblock ${a.cacatMetode==='qx'?'active':''}" data-cacatblock="${y}-qx">
+        <div class="form-field"><label>Tingkat Cacat (% dari qx)</label><input type="number" step="0.01" value="${a.cacatPct}" data-a="${y}-cacatPct"></div>
+      </div>
+      <div class="subblock ${a.cacatMetode==='flat'?'active':''}" data-cacatblock="${y}-flat">
+        <div class="form-field"><label>Tingkat Cacat Flat</label><input type="number" step="0.0001" value="${a.cacatFlat}" data-a="${y}-cacatFlat"></div>
+      </div>
+
+      <h4 class="subhead">Pengali Manfaat (dikali Faktor Masa Kerja &times; Gaji)</h4>
+      <div class="note" style="margin-top:0;">Default mengikuti UU Cipta Kerja/PP 35/2021: Pesangon (resign=0x, pensiun/meninggal/cacat=2x), PMK (resign/cacat=2x, pensiun/meninggal=1x). Jika pengali berubah dari tahun sebelumnya, Biaya Jasa Lalu akan dihitung otomatis.</div>
+      <div class="panel-grid-2">
+        <div>
+          <b style="font-size:12.5px; color:var(--ink-soft);">Pengali Pesangon</b>
+          <div class="form-field"><label>Mengundurkan Diri</label><input type="number" step="0.5" value="${a.pengaliPesangon.resign}" data-a="${y}-pengaliPesangon-resign"></div>
+          <div class="form-field"><label>Pensiun Normal</label><input type="number" step="0.5" value="${a.pengaliPesangon.pensiun}" data-a="${y}-pengaliPesangon-pensiun"></div>
+          <div class="form-field"><label>Meninggal Dunia</label><input type="number" step="0.5" value="${a.pengaliPesangon.meninggal}" data-a="${y}-pengaliPesangon-meninggal"></div>
+          <div class="form-field"><label>Cacat/Sakit Berkepanjangan</label><input type="number" step="0.5" value="${a.pengaliPesangon.cacat}" data-a="${y}-pengaliPesangon-cacat"></div>
+        </div>
+        <div>
+          <b style="font-size:12.5px; color:var(--ink-soft);">Pengali PMK/UPMK</b>
+          <div class="form-field"><label>Mengundurkan Diri</label><input type="number" step="0.5" value="${a.pengaliPMK.resign}" data-a="${y}-pengaliPMK-resign"></div>
+          <div class="form-field"><label>Pensiun Normal</label><input type="number" step="0.5" value="${a.pengaliPMK.pensiun}" data-a="${y}-pengaliPMK-pensiun"></div>
+          <div class="form-field"><label>Meninggal Dunia</label><input type="number" step="0.5" value="${a.pengaliPMK.meninggal}" data-a="${y}-pengaliPMK-meninggal"></div>
+          <div class="form-field"><label>Cacat/Sakit Berkepanjangan</label><input type="number" step="0.5" value="${a.pengaliPMK.cacat}" data-a="${y}-pengaliPMK-cacat"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <h2>Pengaturan Asumsi Aktuaria</h2>
+    <p style="color:var(--ink-soft); margin-bottom:20px;">Atur seluruh asumsi PSAK 219 metode Projected Unit Credit (multi-dekremen: resign, pensiun, meninggal, cacat) per tahun valuasi.</p>
+    <div class="panel">
+      <h3>Asumsi per Tahun Valuasi</h3>
+      <div class="year-tabs">${yearTabsHtml}</div>
+      ${blocksHtml}
+    </div>
+  `;
+
+  el.querySelectorAll('.year-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      el.querySelectorAll('.year-tab').forEach(b=>b.classList.remove('active'));
+      el.querySelectorAll('.asumsi-year-block').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      el.querySelector(`.asumsi-year-block[data-yb="${btn.dataset.y}"]`).classList.add('active');
+    });
+  });
+
+  el.querySelectorAll('input[data-a]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const parts = inp.dataset.a.split('-');
+      const y = parts[0];
+      if (parts.length===2){ state.assumptions[y][parts[1]] = parseFloat(inp.value)||0; }
+      else if (parts.length===3){ state.assumptions[y][parts[1]][parts[2]] = parseFloat(inp.value)||0; }
+    });
+  });
+
+  YEARS.forEach(y=>{
+    el.querySelectorAll(`input[name="resignMetode-${y}"]`).forEach(radio=>{
+      radio.addEventListener('change', function(){
+        state.assumptions[y].resignMetode = this.value;
+        el.querySelectorAll(`[data-resignblock^="${y}-"]`).forEach(b=>b.classList.remove('active'));
+        el.querySelector(`[data-resignblock="${y}-${this.value}"]`).classList.add('active');
+      });
+    });
+    el.querySelectorAll(`input[name="cacatMetode-${y}"]`).forEach(radio=>{
+      radio.addEventListener('change', function(){
+        state.assumptions[y].cacatMetode = this.value;
+        el.querySelectorAll(`[data-cacatblock^="${y}-"]`).forEach(b=>b.classList.remove('active'));
+        el.querySelector(`[data-cacatblock="${y}-${this.value}"]`).classList.add('active');
+      });
+    });
+  });
+}
+
+/* ---------------- CORE ACTUARIAL ENGINE (PUC multi-dekremen) ---------------- */
+
+function fPesangon(mk){ return Math.min(Math.floor(mk)+1, 9); }
+function fPMK(mk){ mk=Math.floor(mk); return mk<3 ? 0 : Math.min(Math.floor(mk/3)+1, 9); }
+function hitungManfaat(mk, gaji, event, pp, pm){ return (fPesangon(mk)*pp[event] + fPMK(mk)*pm[event]) * gaji; }
+function resignTiered(mk, bands){ mk=Math.floor(mk); if (mk<1) return bands.b0_1; if (mk<3) return bands.b1_3; if (mk<5) return bands.b3_5; if (mk<10) return bands.b5_10; return bands.b10plus; }
+
+function buildMortalityTable(){
+  const iu = parseInt(document.getElementById('map-usia').value);
+  const il = parseInt(document.getElementById('map-qxl').value);
+  const ip = parseInt(document.getElementById('map-qxp').value);
+  const table = {};
+  state.mortalitaRows.forEach(r=>{
+    const age = Math.round(Number(r[iu]));
+    let qxl = Number(r[il]); let qxp = Number(r[ip]);
+    if (qxl>1) qxl/=1000; if (qxp>1) qxp/=1000;
+    table[age] = { L:qxl, P:qxp };
+  });
+  return table;
+}
+function qxAt(age, gender){
+  const t = state.mortTable;
+  if (t[age]) return gender==='P'?t[age].P:t[age].L;
+  const ages = Object.keys(t).map(Number); if (!ages.length) return 0.001;
+  const maxA=Math.max(...ages), minA=Math.min(...ages);
+  if (age>maxA) return gender==='P'?t[maxA].P:t[maxA].L;
+  if (age<minA) return gender==='P'?t[minA].P:t[minA].L;
+  return 0.001;
+}
+function normLevel(s){ return String(s||'').trim().toLowerCase(); }
+function buildGajiByLevel(){
+  const map = {};
+  if (state.gajiSource==='level' && state.gajiLevelRows){
+    const iL=parseInt(document.getElementById('map-gajilevel-level').value);
+    const iN=parseInt(document.getElementById('map-gajilevel-nominal').value);
+    state.gajiLevelRows.forEach(r=>{ const lvl=normLevel(r[iL]); const nom=Number(r[iN])||0; if (lvl) map[lvl]=nom; });
+  }
+  return map;
+}
+
+// Nilai PUC untuk satu pegawai pada satu titik valuasi & satu set asumsi.
+// gajiSaatIni = gaji pokok pegawai PADA tahun valuasi ini (sudah termasuk kenaikan tahun berjalan / anchor tahun masuk untuk pegawai baru)
+function valuatePUC(emp, valDate, asm, gajiSaatIni){
+  const usiaValuasi = yearsBetween(emp.tgllahir, valDate);
+  const usiaBulat = Math.floor(usiaValuasi);
+  const masaKerjaLalu = Math.max(0, yearsBetween(emp.tglmasuk, valDate));
+  const upn = asm.usiaPensiun;
+  const nTahunProyeksi = Math.ceil(upn - usiaBulat);
+  const pp = asm.pengaliPesangon, pm = asm.pengaliPMK;
+
+  if (nTahunProyeksi <= 0){
+    const manfaatSekarang = hitungManfaat(masaKerjaLalu, gajiSaatIni, 'pensiun', pp, pm);
+    return { nkkip: manfaatSekarang, biayaJasaKini: 0, usiaValuasi:usiaBulat, statusPensiun:1, masaKerjaLalu, masaKerjaMendatang:0 };
+  }
+
+  let survKumulatif = 1;
+  let totalUnitValue = 0;
+
+  for (let t=1; t<=nTahunProyeksi; t++){
+    const usiaT = usiaBulat + t;
+    const masaKerjaT = masaKerjaLalu + t;
+    const gajiT = gajiSaatIni * Math.pow(1+asm.kenaikanGaji, t);
+
+    const qx = qxAt(Math.floor(usiaT), emp.gender);
+    const ix = asm.cacatMetode==='flat' ? asm.cacatFlat : qx*asm.cacatPct;
+    const rx = usiaT < upn ? (asm.resignMetode==='tiered' ? resignTiered(masaKerjaT, asm.resignBands) : asm.resignFlat) : 0;
+    const pxPensiun = Math.floor(usiaT) >= upn ? 1 : 0;
+
+    const totalDecrement = Math.min(qx+ix+rx+pxPensiun, 1);
+    const discFactor = Math.pow(1+asm.diskonto, -t);
+
+    const manfaatMeninggal = hitungManfaat(masaKerjaT, gajiT, 'meninggal', pp, pm);
+    const manfaatCacat     = hitungManfaat(masaKerjaT, gajiT, 'cacat', pp, pm);
+    const manfaatResign    = hitungManfaat(masaKerjaT, gajiT, 'resign', pp, pm);
+    const manfaatPensiun   = hitungManfaat(masaKerjaT, gajiT, 'pensiun', pp, pm);
+
+    const pvTotal = survKumulatif * discFactor * (qx*manfaatMeninggal + ix*manfaatCacat + rx*manfaatResign + pxPensiun*manfaatPensiun);
+    totalUnitValue += pvTotal / masaKerjaT;
+
+    survKumulatif *= (1 - totalDecrement);
+    if (survKumulatif <= 0) break;
+  }
+
+  return {
+    nkkip: totalUnitValue * masaKerjaLalu,
+    biayaJasaKini: totalUnitValue,
+    usiaValuasi: usiaBulat, statusPensiun: 0,
+    masaKerjaLalu, masaKerjaMendatang: nTahunProyeksi
+  };
+}
+
+// Arus kas nominal (belum didiskon, belum dibagi masa kerja) - untuk proyeksi jangka panjang
+function hitungArusKasPegawai(emp, valDate, asm, gajiSaatIni, nTahunMax){
+  const hasil = new Array(nTahunMax).fill(0);
+  const usiaValuasi = yearsBetween(emp.tgllahir, valDate);
+  const usiaBulat = Math.floor(usiaValuasi);
+  const masaKerjaLalu = Math.max(0, yearsBetween(emp.tglmasuk, valDate));
+  const upn = asm.usiaPensiun;
+  const nTahunProyeksi = Math.ceil(upn - usiaBulat);
+  const pp = asm.pengaliPesangon, pm = asm.pengaliPMK;
+
+  if (nTahunProyeksi<=0){ hasil[0] = hitungManfaat(masaKerjaLalu, gajiSaatIni, 'pensiun', pp, pm); return hasil; }
+
+  let survKumulatif = 1;
+  for (let t=1; t<=nTahunProyeksi; t++){
+    const usiaT = usiaBulat+t, masaKerjaT = masaKerjaLalu+t;
+    const gajiT = gajiSaatIni * Math.pow(1+asm.kenaikanGaji, t);
+    const qx = qxAt(Math.floor(usiaT), emp.gender);
+    const ix = asm.cacatMetode==='flat' ? asm.cacatFlat : qx*asm.cacatPct;
+    const rx = usiaT<upn ? (asm.resignMetode==='tiered' ? resignTiered(masaKerjaT, asm.resignBands) : asm.resignFlat) : 0;
+    const pxPensiun = Math.floor(usiaT)>=upn ? 1 : 0;
+    const totalDecrement = Math.min(qx+ix+rx+pxPensiun, 1);
+
+    if (t<=nTahunMax){
+      const mM = hitungManfaat(masaKerjaT, gajiT, 'meninggal', pp, pm);
+      const mC = hitungManfaat(masaKerjaT, gajiT, 'cacat', pp, pm);
+      const mR = hitungManfaat(masaKerjaT, gajiT, 'resign', pp, pm);
+      const mP = hitungManfaat(masaKerjaT, gajiT, 'pensiun', pp, pm);
+      hasil[t-1] = survKumulatif * (qx*mM + ix*mC + rx*mR + pxPensiun*mP);
+    }
+    survKumulatif *= (1-totalDecrement);
+    if (survKumulatif<=0 || t>=nTahunMax) break;
+  }
+  return hasil;
+}
+
+/* ---------------- POPULASI PEGAWAI PER TAHUN (dengan gaji ter-anchor) ---------------- */
+
+function rawRowsToEmployees(rows, tahunDasar){
+  const im = state.mapPeg;
+  return rows.map(r=>{
+    const nama = r[im.nama];
+    const tgllahir = excelDateToJSDate(r[im.tgllahir]);
+    const tglmasuk = excelDateToJSDate(r[im.tglmasuk]);
+    let gender = String(r[im.gender]||'').trim().toUpperCase(); gender = gender.startsWith('P')?'P':'L';
+    const level = im.level!==null && !isNaN(im.level) ? r[im.level] : null;
+    let gajiDasar;
+    if (state.gajiSource==='level'){ gajiDasar = state.gajiByLevel[normLevel(level)] || 0; }
+    else { gajiDasar = Number(r[im.gaji]) || 0; }
+    return { nama, tgllahir, tglmasuk, gender, level, gajiDasar, tahunDasar };
+  }).filter(e=>e.tgllahir && e.tglmasuk);
+}
+
+function getEmployeesForYear(year){
+  state.gajiByLevel = buildGajiByLevel();
+  let employees = rawRowsToEmployees(state.pegawaiRows, 2024);
+  Object.values(state.extraBatches).forEach(b=>{
+    if (b.ready && b.rows && b.startYear <= year){
+      employees = employees.concat(rawRowsToEmployees(b.rows, b.startYear));
+    }
+  });
+  return employees;
+}
+
+// Faktor pertumbuhan gaji dari tahun dasar pegawai hingga tahun target,
+// mengalikan tingkat kenaikan gaji tiap tahun di antaranya (sesuai asumsi tahun tsb)
+function growthFactor(fromYear, toYear){
+  let f = 1;
+  for (let y=fromYear+1; y<=toYear; y++){ f *= (1 + state.assumptions[y].kenaikanGaji); }
+  return f;
+}
+function gajiPadaTahun(emp, year){
+  return emp.gajiDasar * growthFactor(emp.tahunDasar, year);
+}
+
+function sumNKKIP(employees, valDate, asm, year){
+  let total = 0;
+  employees.forEach(emp=>{ total += valuatePUC(emp, valDate, asm, gajiPadaTahun(emp, year)).nkkip; });
+  return total;
+}
+
+function runValuationForYear(employees, valDate, asm, year){
+  let totalNKKIP=0, totalBJK=0;
+  const detail = [];
+  employees.forEach(emp=>{
+    const r = valuatePUC(emp, valDate, asm, gajiPadaTahun(emp, year));
+    totalNKKIP += r.nkkip; totalBJK += r.biayaJasaKini;
+    detail.push(Object.assign({ nama:emp.nama, gender:emp.gender, level:emp.level }, r));
+  });
+  return { totalNKKIP, totalBJK, detail };
+}
+
+/* ---------------- BIAYA JASA LALU OTOMATIS & SPLIT GAIN/LOSS ---------------- */
+
+function sameMultiplier(a, b){
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function hitungBJLOtomatis(employees, valDate, asmBaru, asmLama, year){
+  if (sameMultiplier(asmBaru.pengaliPesangon, asmLama.pengaliPesangon) && sameMultiplier(asmBaru.pengaliPMK, asmLama.pengaliPMK)){
+    return { nilai:0, adaPerubahan:false };
+  }
+  const asmPengaliLama = Object.assign({}, asmBaru, { pengaliPesangon: asmLama.pengaliPesangon, pengaliPMK: asmLama.pengaliPMK });
+  const hBaru = sumNKKIP(employees, valDate, asmBaru, year);
+  const hLama = sumNKKIP(employees, valDate, asmPengaliLama, year);
+  return { nilai: hBaru - hLama, adaPerubahan: true };
+}
+
+function hitungSplitGainLoss(employeesAwal, valDateAkhir, asmBaru, asmLama, totalGainLoss, yearAwal){
+  const asmBaruExBJL = Object.assign({}, asmBaru, { pengaliPesangon: asmLama.pengaliPesangon, pengaliPMK: asmLama.pengaliPMK });
+  const hLama = sumNKKIP(employeesAwal, valDateAkhir, asmLama, yearAwal);
+  const hBaru = sumNKKIP(employeesAwal, valDateAkhir, asmBaruExBJL, yearAwal);
+  const gainLossAsumsi = hBaru - hLama;
+  const gainLossPengalaman = totalGainLoss - gainLossAsumsi;
+  return { gainLossAsumsi, gainLossPengalaman };
+}
+
+/* ---------------- JALANKAN PERHITUNGAN PENUH ---------------- */
+
+function runFullCalculation(){
+  state.mortTable = buildMortalityTable();
+  const check2024 = getEmployeesForYear(2024), check2026 = getEmployeesForYear(2026);
+  if (!check2024.length && !check2026.length){
+    alert('Tidak ada data pegawai valid (periksa mapping kolom tanggal lahir & tanggal masuk).');
+    return null;
+  }
+
+  const valDates = {
+    2024: new Date(document.getElementById('tgl-2024').value),
+    2025: new Date(document.getElementById('tgl-2025').value),
+    2026: new Date(document.getElementById('tgl-2026').value),
+  };
+
+  const employeesByYear = {}, perYear = {};
+  YEARS.forEach(y=>{
+    employeesByYear[y] = getEmployeesForYear(y);
+    perYear[y] = runValuationForYear(employeesByYear[y], valDates[y], state.assumptions[y], y);
+  });
+
+  const recon = {};
+  [2025, 2026].forEach(y=>{
+    const empPrev = employeesByYear[y-1];   // populasi SEBELUM pegawai baru tahun y (awal periode)
+    const empCurr = employeesByYear[y];     // populasi TERMASUK pegawai baru tahun y
+    const asmY = state.assumptions[y], asmPrev = state.assumptions[y-1];
+
+    const opening = perYear[y-1].totalNKKIP;
+    const bjkPrev = perYear[y-1].totalBJK;         // biaya jasa kini periode sebelumnya, diakui sbg service cost periode ini
+    const interest = opening * asmY.diskonto;
+    const bjlObj = hitungBJLOtomatis(empCurr, valDates[y], asmY, asmPrev, y);
+    const bjl = bjlObj.nilai;
+    const actualClosing = perYear[y].totalNKKIP;
+    const totalGainLoss = actualClosing - (opening + interest + bjkPrev + bjl);
+    const split = hitungSplitGainLoss(empPrev, valDates[y], asmY, asmPrev, totalGainLoss, y-1);
+
+    recon[y] = {
+      opening, interest, serviceCost: bjkPrev, bjl, bjlAdaPerubahan: bjlObj.adaPerubahan,
+      totalGainLoss, actualClosing,
+      gainLossAsumsi: split.gainLossAsumsi, gainLossPengalaman: split.gainLossPengalaman
+    };
+  });
+  recon[2025].ociAwal = 0;
+  recon[2026].ociAwal = recon[2025].ociAwal + recon[2025].totalGainLoss;
+  recon[2025].ociAkhir = recon[2025].ociAwal + recon[2025].totalGainLoss;
+  recon[2026].ociAkhir = recon[2026].ociAwal + recon[2026].totalGainLoss;
+
+  // Proyeksi arus kas jangka panjang (nominal, belum didiskon) dari populasi & asumsi 2026, 10 tahun
+  const emp2026 = employeesByYear[2026];
+  const nTahunMax = 10;
+  const arusKasPerTahun = new Array(nTahunMax).fill(0);
+  emp2026.forEach(emp=>{
+    const arr = hitungArusKasPegawai(emp, valDates[2026], state.assumptions[2026], gajiPadaTahun(emp, 2026), nTahunMax);
+    arr.forEach((v,i)=>arusKasPerTahun[i]+=v);
+  });
+  const tahunKalenderBase = valDates[2026].getFullYear();
+  const proyeksiArusKas = arusKasPerTahun.map((v,i)=>({
+    tahunKe: i+1, tahunKalender: tahunKalenderBase + i + 1, ekspektasi: v,
+    kelompok: i<5 ? 'Tahun 1-5' : 'Tahun 6-10'
+  }));
+
+  // Sensitivitas: diskonto +-1%, kenaikan gaji +-1%, resign x1.25/x0.75 (relatif thd 2026)
+  const baseAsm = state.assumptions[2026];
+  function scaleResign(asm, faktor){
+    return Object.assign({}, asm, {
+      resignFlat: asm.resignFlat*faktor,
+      resignBands: { b0_1:asm.resignBands.b0_1*faktor, b1_3:asm.resignBands.b1_3*faktor, b3_5:asm.resignBands.b3_5*faktor, b5_10:asm.resignBands.b5_10*faktor, b10plus:asm.resignBands.b10plus*faktor }
+    });
+  }
+  const nkkipBase = perYear[2026].totalNKKIP;
+  const skenario = [
+    { nama:'Dasar (Base Case)', asm: baseAsm },
+    { nama:'Diskonto +1%', asm: Object.assign({}, baseAsm, {diskonto: baseAsm.diskonto+0.01}) },
+    { nama:'Diskonto -1%', asm: Object.assign({}, baseAsm, {diskonto: Math.max(baseAsm.diskonto-0.01,0)}) },
+    { nama:'Kenaikan Gaji +1%', asm: Object.assign({}, baseAsm, {kenaikanGaji: baseAsm.kenaikanGaji+0.01}) },
+    { nama:'Kenaikan Gaji -1%', asm: Object.assign({}, baseAsm, {kenaikanGaji: Math.max(baseAsm.kenaikanGaji-0.01,0)}) },
+    { nama:'Tingkat Resign +25% relatif', asm: scaleResign(baseAsm, 1.25) },
+    { nama:'Tingkat Resign -25% relatif', asm: scaleResign(baseAsm, 0.75) },
+  ];
+  const sensitivitas = skenario.map(s=>{
+    const nkkip = sumNKKIP(emp2026, valDates[2026], s.asm, 2026);
+    return { nama:s.nama, nkkip, deltaRp: nkkip-nkkipBase, deltaPct: nkkipBase!==0 ? (nkkip-nkkipBase)/nkkipBase : 0 };
+  });
+
+  return { employeesByYear, perYear, recon, proyeksiArusKas, sensitivitas, valDates };
+}
+
+/* ---------------- RENDER: RINGKASAN ---------------- */
+
+function renderRingkasan(res){
+  const el = document.getElementById('tab-ringkasan');
+  const kpis = `
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">NKKIP 2024 (Opening)</div><div class="kpi-value">${fmtIDR(res.perYear[2024].totalNKKIP)}</div></div>
+      <div class="kpi-card teal"><div class="kpi-label">NKKIP 2025</div><div class="kpi-value">${fmtIDR(res.perYear[2025].totalNKKIP)}</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">NKKIP 2026</div><div class="kpi-value">${fmtIDR(res.perYear[2026].totalNKKIP)}</div></div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Biaya Jasa Kini 2024</div><div class="kpi-value">${fmtIDR(res.perYear[2024].totalBJK)}</div></div>
+      <div class="kpi-card teal"><div class="kpi-label">Biaya Jasa Kini 2025</div><div class="kpi-value">${fmtIDR(res.perYear[2025].totalBJK)}</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Biaya Jasa Kini 2026</div><div class="kpi-value">${fmtIDR(res.perYear[2026].totalBJK)}</div></div>
+    </div>
+  `;
+  const asumsiRows = ['Tingkat Diskonto','Tingkat Kenaikan Upah','Usia Pensiun Normal','Tingkat Undur Diri','Tingkat Cacat'].map((label, idx)=>{
+    return `<tr><td>${label}</td>${YEARS.map(y=>{
+      const a = state.assumptions[y];
+      let v;
+      if (idx===0) v = fmtPct(a.diskonto);
+      else if (idx===1) v = fmtPct(a.kenaikanGaji);
+      else if (idx===2) v = a.usiaPensiun+' tahun';
+      else if (idx===3) v = a.resignMetode==='tiered' ? 'Bertingkat' : fmtPct(a.resignFlat)+' (flat)';
+      else v = a.cacatMetode==='flat' ? fmtPct(a.cacatFlat)+' (flat)' : fmtPct(a.cacatPct)+' dari qx';
+      return `<td class="num-cell">${v}</td>`;
+    }).join('')}</tr>`;
+  }).join('');
+
+  const populasiRows = [2025,2026].map(y=>{
+    const jmlBaru = res.employeesByYear[y].length - res.employeesByYear[y-1].length;
+    return `<tr><td>${y}</td><td class="num-cell">${res.employeesByYear[y].length}</td><td class="num-cell">${jmlBaru>=0?'+':''}${jmlBaru}</td></tr>`;
+  }).join('');
+
+  const gainLossRows = [2025,2026].map(y=>{
+    const r = res.recon[y];
+    const pct = r.opening!==0 ? r.totalGainLoss/r.opening : 0;
+    return `<tr><td>${y}</td><td class="num-cell">${fmtIDR(r.totalGainLoss)}</td><td class="num-cell">${fmtPct(pct)}</td></tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <h2>Ringkasan Hasil Valuasi</h2>
+    <p style="color:var(--ink-soft); margin-bottom:20px;">Ringkasan Nilai Kini Kewajiban Imbalan Pasti (NKKIP) dan Biaya Jasa Kini hasil metode Projected Unit Credit multi-dekremen.</p>
+    ${kpis}
+    <div class="panel-grid-2">
+      <div class="panel"><h3>Ringkasan Asumsi Aktuaria per Tahun</h3><div class="table-scroll"><table><thead><tr><th>Asumsi</th><th>2024</th><th>2025</th><th>2026</th></tr></thead><tbody>${asumsiRows}</tbody></table></div></div>
+      <div class="panel"><h3>Perubahan Populasi Pegawai</h3><div class="table-scroll"><table><thead><tr><th>Tahun</th><th>Jml Pegawai</th><th>Pegawai Baru</th></tr></thead><tbody>${populasiRows}</tbody></table></div></div>
+    </div>
+    <div class="panel"><h3>Ringkasan Gain/(Loss) Aktuaria</h3><div class="table-scroll"><table><thead><tr><th>Tahun</th><th>Gain/(Loss) (Rp)</th><th>Gain/(Loss) (%)</th></tr></thead><tbody>${gainLossRows}</tbody></table></div>
+    <div class="note">Angka positif = kerugian aktuaria (NKKIP aktual lebih besar dari ekspektasi); angka negatif = keuntungan aktuaria.</div></div>
+  `;
+}
+
+/* ---------------- RENDER: METODE PUC ---------------- */
+
+function renderMetode(){
+  const el = document.getElementById('tab-metode');
+  function kotak(no,judul,isi){
+    return `<div class="flow-box"><span class="flow-num">${no}</span><b style="color:var(--indigo-deep); font-size:15px;">${judul}</b><div style="margin-top:6px; font-size:13.5px; color:var(--ink-soft); margin-left:36px;">${isi}</div></div><div class="flow-arrow">&#8595;</div>`;
+  }
+  el.innerHTML = `
+    <h2>Metode Projected Unit Credit (PUC) &mdash; Multi-Dekremen</h2>
+    <div class="panel">
+      <h3>Apa itu Metode PUC?</h3>
+      <p>Projected Unit Credit (PUC) adalah metode aktuaria yang diwajibkan PSAK 219 (mengadopsi IAS 19) untuk menghitung kewajiban imbalan pasca kerja seperti pesangon. Manfaat yang akan diterima pegawai di masa depan (saat resign/pensiun/meninggal/cacat) diproyeksikan lebih dulu, lalu nilainya dicicil merata sebagai unit-unit jasa &mdash; satu unit untuk tiap tahun masa kerja.</p>
+      <p>Model ini memakai <b>empat dekremen</b> sekaligus di tiap tahun proyeksi: probabilitas resign, probabilitas meninggal (dari tabel mortalita), probabilitas cacat, dan probabilitas pensiun normal &mdash; sehingga proyeksi manfaat dan probabilitas bertahan pegawai lebih realistis dibanding model 1 dekremen.</p>
+    </div>
+    <div class="panel">
+      <h3>Rumus yang Dipakai</h3>
+      <p><b>1. Faktor masa kerja &amp; manfaat tahun ke-t:</b><br>
+      F<sub>pesangon</sub> = min(&lfloor;MK&rfloor;+1, 9) &nbsp;|&nbsp; F<sub>PMK</sub> = MK&lt;3 ? 0 : min(&lfloor;MK/3&rfloor;+1, 9)<br>
+      B<sub>t</sub> = (F<sub>pesangon</sub>&times;M<sub>pesangon,event</sub> + F<sub>PMK</sub>&times;M<sub>PMK,event</sub>) &times; Gaji<sub>t</sub>, dengan Gaji<sub>t</sub> = Gaji<sub>0</sub>&times;(1+kenaikan gaji)<sup>t</sup></p>
+      <p><b>2. Probabilitas dekremen tahun ke-t:</b><br>
+      q<sub>t</sub> = qx (meninggal) + i<sub>t</sub> (cacat) + r<sub>t</sub> (resign) + p<sub>t</sub> (pensiun)</p>
+      <p><b>3. Present Value ekspektasi manfaat tahun ke-t:</b><br>
+      PV<sub>t</sub> = <sub>t-1</sub>p<sub>x</sub> &times; (1+i)<sup>-t</sup> &times; (qx&middot;B<sub>meninggal</sub> + i<sub>t</sub>&middot;B<sub>cacat</sub> + r<sub>t</sub>&middot;B<sub>resign</sub> + p<sub>t</sub>&middot;B<sub>pensiun</sub>)</p>
+      <p><b>4. Nilai per unit jasa:</b> UV = &sum; PV<sub>t</sub> / MK<sub>t</sub></p>
+      <p><b>5. Output akhir per pegawai:</b><br>
+      NKKIP (kewajiban) = UV &times; MK<sub>lalu</sub> &nbsp;&nbsp;|&nbsp;&nbsp; Biaya Jasa Kini = UV &times; 1</p>
+      <div class="note">Karena NKKIP proporsional terhadap masa kerja lalu, kewajiban otomatis membesar tiap tahun seiring pegawai terus bekerja &mdash; itulah filosofi "unit credit": tiap tahun kerja menambah 1 unit kewajiban baru.</div>
+    </div>
+    <div class="panel">
+      <h3>Diagram Alir Perhitungan</h3>
+      ${kotak(1,'Input Data Pegawai &amp; Tabel Mortalita','Baca usia, masa kerja, gender, gaji pokok tiap pegawai; cocokkan kolom qx laki-laki/perempuan dari tabel mortalita.')}
+      ${kotak(2,'Tentukan Jumlah Tahun Proyeksi','n = usia pensiun normal &minus; usia saat valuasi (dibulatkan ke atas). Jika pegawai sudah melewati usia pensiun, manfaat langsung dihitung sebagai NKKIP tanpa proyeksi.')}
+      ${kotak(3,'Loop t=1..n: Hitung Probabilitas Dekremen','Tiap tahun proyeksi: qx (meninggal), tingkat cacat (flat atau % dari qx), tingkat resign (flat/bertingkat masa kerja), dan probabilitas pensiun (1 begitu usia mencapai usia pensiun normal).')}
+      ${kotak(4,'Proyeksikan Gaji &amp; Manfaat Tahun ke-t','Gaji tahun ke-t = gaji sekarang &times; (1+kenaikan gaji)^t. Manfaat tiap peristiwa dihitung dari faktor masa kerja &times; pengali manfaat &times; gaji tahun ke-t.')}
+      ${kotak(5,'Diskon ke Present Value &amp; Kalikan Probabilitas Survival','PV_t = probabilitas survive &times; faktor diskon &times; ekspektasi manfaat tahun t. Probabilitas survival diperbarui tiap tahun (dikurangi total dekremen).')}
+      ${kotak(6,'Alokasikan ke Unit Jasa','PV_t dibagi total masa kerja tahun ke-t, dijumlahkan seluruh t &rarr; Nilai per Unit Jasa.')}
+      ${kotak(7,'Hasil Akhir per Pegawai','NKKIP = Unit Value &times; Masa Kerja Lalu. Biaya Jasa Kini = Unit Value &times; 1.')}
+      <div class="flow-box"><span class="flow-num">8</span><b style="color:var(--indigo-deep); font-size:15px;">Agregasi &amp; Susun Laporan</b><div style="margin-top:6px; font-size:13.5px; color:var(--ink-soft); margin-left:36px;">Jumlahkan NKKIP &amp; Biaya Jasa Kini seluruh pegawai. Bandingkan NKKIP awal vs akhir periode (roll-forward biaya bunga, biaya jasa kini, biaya jasa lalu) untuk menghasilkan (Keuntungan)/Kerugian Aktuaria pada Laporan Keuangan PSAK 219.</div></div>
+    </div>
+  `;
+}
+
+/* ---------------- RENDER: SHEET PERHITUNGAN ---------------- */
+
+let currentDetailYear = 2026;
+function renderDetail(res){
+  const el = document.getElementById('tab-detail');
+  function buildTable(y){
+    const rows = res.perYear[y].detail.map(d=>`
+      <tr>
+        <td>${d.nama||'-'}</td><td>${d.level||'-'}</td><td>${d.gender}</td>
+        <td class="num-cell">${d.usiaValuasi}</td>
+        <td class="num-cell">${fmtNum(d.masaKerjaLalu)}</td>
+        <td class="num-cell">${fmtNum(d.masaKerjaMendatang)}</td>
+        <td class="num-cell">${fmtIDR(d.nkkip)}</td>
+        <td class="num-cell">${fmtIDR(d.biayaJasaKini)}</td>
+        <td>${d.statusPensiun===1?'Sudah pensiun saat valuasi':'Aktif - dalam proyeksi PUC'}</td>
+      </tr>`).join('');
+    return `<div class="table-scroll"><table><thead><tr>
+      <th>Nama/ID</th><th>Level</th><th>JK</th><th>Usia</th><th>Masa Kerja Lalu</th><th>Masa Kerja Mendatang</th><th>NKKIP</th><th>Biaya Jasa Kini</th><th>Keterangan</th>
+    </tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  el.innerHTML = `
+    <h2>Sheet Perhitungan Rinci per Pegawai</h2>
+    <div class="panel">
+      <div class="year-tabs">${YEARS.map(y=>`<button class="year-tab ${y===currentDetailYear?'active':''}" data-dy="${y}">${y}</button>`).join('')}</div>
+      <div id="detail-table-holder">${buildTable(currentDetailYear)}</div>
+    </div>
+  `;
+  el.querySelectorAll('[data-dy]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      currentDetailYear = parseInt(btn.dataset.dy);
+      el.querySelectorAll('[data-dy]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('detail-table-holder').innerHTML = buildTable(currentDetailYear);
+    });
+  });
+}
+
+/* ---------------- RENDER: PROYEKSI JANGKA PANJANG ---------------- */
+
+let chartProyeksi = null, chartProyeksiKum = null;
+function renderProyeksi(res){
+  const el = document.getElementById('tab-proyeksi');
+  const total15 = res.proyeksiArusKas.filter(d=>d.kelompok==='Tahun 1-5').reduce((a,d)=>a+d.ekspektasi,0);
+  const total610 = res.proyeksiArusKas.filter(d=>d.kelompok==='Tahun 6-10').reduce((a,d)=>a+d.ekspektasi,0);
+  const totalAll = total15+total610;
+  const porsi15 = totalAll>0 ? total15/totalAll*100 : 0;
+
+  const kelompokRows = `
+    <tr><td>Tahun 1-5</td><td class="num-cell">${fmtIDR(total15)}</td></tr>
+    <tr><td>Tahun 6-10</td><td class="num-cell">${fmtIDR(total610)}</td></tr>
+    <tr><td><strong>Total Tahun 1-10</strong></td><td class="num-cell"><strong>${fmtIDR(totalAll)}</strong></td></tr>
+  `;
+
+  el.innerHTML = `
+    <h2>Proyeksi Jangka Panjang</h2>
+    <div class="note">Berbeda dengan NKKIP (Present Value), angka di sini adalah <b>estimasi nominal</b> (belum didiskon) pembayaran manfaat pesangon/PMK yang diperkirakan cair pada tahun tersebut &mdash; berguna untuk perencanaan arus kas perusahaan. Dihitung dari populasi &amp; asumsi hasil valuasi tahun terakhir (2026).</div>
+    <div class="kpi-grid">
+      <div class="kpi-card teal"><div class="kpi-label">Total Ekspektasi Pembayaran Tahun 1-5</div><div class="kpi-value">${fmtIDR(total15)}</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Total Ekspektasi Pembayaran Tahun 6-10</div><div class="kpi-value">${fmtIDR(total610)}</div></div>
+    </div>
+    <div class="chart-box"><h3>Ekspektasi Pembayaran Manfaat per Tahun (Nominal, Belum Didiskon)</h3><canvas id="chartProyeksi" height="110"></canvas></div>
+    <div class="panel-grid-2">
+      <div class="panel"><h3>Ringkasan per Kelompok Tahun</h3><div class="table-scroll"><table><thead><tr><th>Kelompok</th><th>Total Ekspektasi</th></tr></thead><tbody>${kelompokRows}</tbody></table></div></div>
+      <div class="chart-box"><h3>Kumulatif Ekspektasi Pembayaran</h3><canvas id="chartProyeksiKum" height="140"></canvas></div>
+    </div>
+    <div class="panel"><h3>Interpretasi</h3><p>Berdasarkan populasi &amp; asumsi hasil valuasi tahun terakhir (2026), perusahaan diperkirakan perlu menyiapkan sekitar ${fmtIDR(total15)} untuk pembayaran manfaat pesangon/PMK dalam 5 tahun ke depan (Tahun 1-5), dan sekitar ${fmtIDR(total610)} lagi pada rentang 5 tahun berikutnya (Tahun 6-10) &mdash; totalnya sekitar ${fmtIDR(totalAll)} untuk 10 tahun ke depan. Sekitar ${porsi15.toFixed(1)}% dari total 10 tahun tersebut diperkirakan cair dalam 5 tahun pertama. Angka ini bersifat estimasi (bukan janji pasti) karena bergantung pada asumsi tingkat resign, mortalita, dan cacat yang dipakai &mdash; gunakan hasil Analisis Sensitivitas untuk melihat seberapa jauh angka ini bisa bergeser.</p></div>
+  `;
+
+  if (chartProyeksi) chartProyeksi.destroy();
+  if (chartProyeksiKum) chartProyeksiKum.destroy();
+  const ctx1 = document.getElementById('chartProyeksi').getContext('2d');
+  chartProyeksi = new Chart(ctx1, {
+    type:'bar',
+    data:{ labels: res.proyeksiArusKas.map(d=>d.tahunKalender),
+      datasets:[{ label:'Ekspektasi Pembayaran', data: res.proyeksiArusKas.map(d=>d.ekspektasi),
+        backgroundColor: res.proyeksiArusKas.map(d=>d.kelompok==='Tahun 1-5' ? '#00A651' : '#F2A900') }] },
+    options:{ plugins:{legend:{display:false}}, scales:{ y:{ ticks:{ callback:v=>fmtIDR(v) } } } }
+  });
+  const kum = []; let running=0;
+  res.proyeksiArusKas.forEach(d=>{ running+=d.ekspektasi; kum.push(running); });
+  const ctx2 = document.getElementById('chartProyeksiKum').getContext('2d');
+  chartProyeksiKum = new Chart(ctx2, {
+    type:'line',
+    data:{ labels: res.proyeksiArusKas.map(d=>d.tahunKalender), datasets:[{ label:'Kumulatif', data:kum, borderColor:'#0072BC', backgroundColor:'rgba(0,114,188,0.12)', fill:true, tension:0.2 }] },
+    options:{ plugins:{legend:{display:false}}, scales:{ y:{ ticks:{ callback:v=>fmtIDR(v) } } } }
+  });
+}
+
+/* ---------------- RENDER: LAPORAN KEUANGAN ---------------- */
+
+function interpretasiGainLoss(nilaiRp, opening, tahun, gainLossAsumsi, gainLossPengalaman){
+  const persen = opening!==0 ? nilaiRp/opening*100 : 0;
+  const arah = nilaiRp>0 ? 'KERUGIAN' : (nilaiRp<0 ? 'KEUNTUNGAN' : 'TIDAK ADA GAIN/LOSS');
+  let warnaNarasi;
+  if (nilaiRp>0){
+    warnaNarasi = `Kewajiban aktual di akhir tahun ${tahun} lebih besar dibanding hasil proyeksi (berdasarkan asumsi awal tahun). Ini bisa disebabkan oleh perubahan asumsi aktuaria (mis. diskonto turun, kenaikan gaji lebih tinggi dari asumsi), atau pengalaman aktual populasi (mis. tingkat resign/kematian lebih rendah dari ekspektasi, sehingga lebih banyak pegawai yang bertahan hingga berhak atas manfaat pensiun).`;
+  } else if (nilaiRp<0){
+    warnaNarasi = `Kewajiban aktual di akhir tahun ${tahun} lebih kecil dibanding hasil proyeksi (berdasarkan asumsi awal tahun). Ini bisa disebabkan oleh perubahan asumsi aktuaria (mis. diskonto naik, kenaikan gaji lebih rendah dari asumsi), atau pengalaman aktual populasi (mis. tingkat resign/kematian lebih tinggi dari ekspektasi).`;
+  } else {
+    warnaNarasi = 'Tidak ada perbedaan antara proyeksi dan aktual pada periode ini.';
+  }
+  let narasiSplit = '';
+  if (gainLossAsumsi!==undefined && gainLossPengalaman!==undefined){
+    const arahAsumsi = gainLossAsumsi>0?'kerugian':(gainLossAsumsi<0?'keuntungan':'tidak ada dampak');
+    const arahPengalaman = gainLossPengalaman>0?'kerugian':(gainLossPengalaman<0?'keuntungan':'tidak ada dampak');
+    narasiSplit = ` Dari jumlah tersebut, komponen Perubahan Asumsi menyumbang ${arahAsumsi} sebesar ${fmtIDR(Math.abs(gainLossAsumsi))} (murni akibat perubahan asumsi ekonomi/demografis dibanding tahun sebelumnya), sedangkan komponen Penyesuaian Pengalaman menyumbang ${arahPengalaman} sebesar ${fmtIDR(Math.abs(gainLossPengalaman))} (akibat pegawai baru masuk serta pengalaman aktual populasi &mdash; resign/meninggal/pensiun/cacat &mdash; yang berbeda dari ekspektasi asumsi).`;
+  }
+  return `Pada tahun ${tahun} tercatat ${arah} AKTUARIA sebesar ${fmtIDR(Math.abs(nilaiRp))} (${Math.abs(persen).toFixed(2)}% dari NKKIP awal periode). ${warnaNarasi}${narasiSplit}`;
+}
+
+function renderLK(res){
+  const el = document.getElementById('tab-lk');
+  function reconTable(y){
+    const r = res.recon[y];
+    const jumlahLabaRugi = r.serviceCost + r.interest + r.bjl;
+    const bjlCatatan = r.bjlAdaPerubahan
+      ? `Catatan: terdapat perubahan pengali manfaat di tahun ${y} dibanding ${y-1}, menghasilkan Biaya Jasa Lalu sebesar ${fmtIDR(r.bjl)}.`
+      : `Catatan: tidak ada perubahan pengali manfaat di tahun ${y}, Biaya Jasa Lalu = Rp 0.`;
+    return `
+    <div class="panel">
+      <h3>Rekonsiliasi NKKIP &amp; Pengungkapan PSAK 219 &mdash; Tahun ${y}</h3>
+      <h4 class="subhead">Tabel 1 &mdash; Tingkat Diskonto</h4>
+      <table><tbody>
+        <tr><td>Tingkat Diskonto awal periode</td><td class="num-cell">${fmtPct(state.assumptions[y-1].diskonto)}</td></tr>
+        <tr><td>Tingkat Diskonto akhir periode</td><td class="num-cell">${fmtPct(state.assumptions[y].diskonto)}</td></tr>
+      </tbody></table>
+      <h4 class="subhead">Tabel 2 &mdash; Perubahan NKKIP</h4>
+      <table><tbody>
+        <tr><td>NKKIP awal periode</td><td class="num-cell">${fmtIDR(r.opening)}</td></tr>
+        <tr><td>Biaya Bunga</td><td class="num-cell">${fmtIDR(r.interest)}</td></tr>
+        <tr><td>Biaya Jasa Kini</td><td class="num-cell">${fmtIDR(r.serviceCost)}</td></tr>
+        <tr><td>Biaya Jasa Lalu</td><td class="num-cell">${fmtIDR(r.bjl)}</td></tr>
+        <tr><td>(Keuntungan)/Kerugian Aktuaria &mdash; Perubahan Asumsi</td><td class="num-cell">${fmtIDR(r.gainLossAsumsi)}</td></tr>
+        <tr><td>(Keuntungan)/Kerugian Aktuaria &mdash; Penyesuaian Pengalaman</td><td class="num-cell">${fmtIDR(r.gainLossPengalaman)}</td></tr>
+        <tr><td><strong>NKKIP akhir periode (aktual)</strong></td><td class="num-cell"><strong>${fmtIDR(r.actualClosing)}</strong></td></tr>
+      </tbody></table>
+      <h4 class="subhead">Tabel 4 &mdash; Jumlah yang Diakui dalam Laba Rugi</h4>
+      <table><tbody>
+        <tr><td>Biaya Jasa Kini</td><td class="num-cell">${fmtIDR(r.serviceCost)}</td></tr>
+        <tr><td>Biaya Bunga Neto</td><td class="num-cell">${fmtIDR(r.interest)}</td></tr>
+        <tr><td>Biaya Jasa Lalu</td><td class="num-cell">${fmtIDR(r.bjl)}</td></tr>
+        <tr><td><strong>Jumlah diakui dalam Laba Rugi</strong></td><td class="num-cell"><strong>${fmtIDR(jumlahLabaRugi)}</strong></td></tr>
+      </tbody></table>
+      <h4 class="subhead">Tabel 5 &mdash; Pengukuran Kembali (OCI)</h4>
+      <table><tbody>
+        <tr><td>Jumlah Pengukuran Kembali awal periode</td><td class="num-cell">${fmtIDR(r.ociAwal)}</td></tr>
+        <tr><td>(Keuntungan)/Kerugian Aktuaria Periode Berjalan</td><td class="num-cell">${fmtIDR(r.totalGainLoss)} <span class="badge ${r.totalGainLoss>=0?'badge-pos':'badge-neg'}">${r.totalGainLoss>=0?'Kerugian':'Keuntungan'}</span> <span style="color:var(--ink-soft); font-size:12px;">(${fmtPct(r.opening!==0?r.totalGainLoss/r.opening:0)} dari NKKIP awal)</span></td></tr>
+        <tr><td><strong>Akumulasi Pengukuran Kembali (OCI) akhir periode</strong></td><td class="num-cell"><strong>${fmtIDR(r.ociAkhir)}</strong></td></tr>
+      </tbody></table>
+      <h4 class="subhead">Tabel 6 &mdash; Perubahan Liabilitas Bersih</h4>
+      <table><tbody>
+        <tr><td>Liabilitas Bersih awal periode</td><td class="num-cell">${fmtIDR(r.opening)}</td></tr>
+        <tr><td>Jumlah diakui dalam Laba Rugi</td><td class="num-cell">${fmtIDR(jumlahLabaRugi)}</td></tr>
+        <tr><td>Pengukuran Kembali Liabilitas Periode Berjalan</td><td class="num-cell">${fmtIDR(r.totalGainLoss)}</td></tr>
+        <tr><td><strong>Liabilitas Bersih akhir periode</strong></td><td class="num-cell"><strong>${fmtIDR(r.actualClosing)}</strong></td></tr>
+      </tbody></table>
+      <div class="note" style="border-left-color:var(--indigo);"><strong>Interpretasi Gain/(Loss) Aktuaria:</strong> ${interpretasiGainLoss(r.totalGainLoss, r.opening, y, r.gainLossAsumsi, r.gainLossPengalaman)}</div>
+      <div class="note"><em>${bjlCatatan}</em></div>
+    </div>`;
+  }
+  el.innerHTML = `
+    <h2>Laporan Keuangan (Pengungkapan PSAK 219)</h2>
+    <p style="color:var(--ink-soft); margin-bottom:16px;">Rekonsiliasi NKKIP lengkap dengan Biaya Jasa Lalu otomatis, pemisahan gain/loss aktuaria (perubahan asumsi vs penyesuaian pengalaman), komponen laba rugi, dan pengukuran kembali (OCI).</p>
+    ${reconTable(2025)}
+    ${reconTable(2026)}
+  `;
+}
+
+/* ---------------- RENDER: SENSITIVITAS ---------------- */
+
+let chartSensitivitas = null;
+function renderSensitivitas(res){
+  const el = document.getElementById('tab-sensitivitas');
+  const rows = res.sensitivitas.map(s=>`
+    <tr><td>${s.nama}</td><td class="num-cell">${fmtIDR(s.nkkip)}</td><td class="num-cell">${fmtIDR(s.deltaRp)}</td><td class="num-cell">${fmtPct(s.deltaPct)}</td></tr>
+  `).join('');
+  el.innerHTML = `
+    <h2>Analisis Sensitivitas NKKIP 2026</h2>
+    <p style="color:var(--ink-soft); margin-bottom:16px;">Menggunakan populasi &amp; asumsi dasar hasil valuasi 2026. Skenario menggeser tingkat diskonto, kenaikan gaji, dan tingkat resign.</p>
+    <div class="panel"><div class="table-scroll"><table><thead><tr><th>Skenario</th><th>NKKIP</th><th>Perubahan (Rp)</th><th>Perubahan (%)</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="chart-box"><h3>Perubahan NKKIP 2026 terhadap Base Case</h3><canvas id="chartSensitivitas" height="110"></canvas></div>
+  `;
+  if (chartSensitivitas) chartSensitivitas.destroy();
+  const skenarioNonBase = res.sensitivitas.filter(s=>s.nama!=='Dasar (Base Case)');
+  const ctx = document.getElementById('chartSensitivitas').getContext('2d');
+  chartSensitivitas = new Chart(ctx, {
+    type:'bar',
+    data:{ labels: skenarioNonBase.map(s=>s.nama), datasets:[{ label:'Perubahan (%)', data: skenarioNonBase.map(s=>s.deltaPct*100),
+      backgroundColor: skenarioNonBase.map(s=>s.deltaPct>=0 ? '#0072BC' : '#D1483C') }] },
+    options:{ indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{ ticks:{ callback:v=>v+'%' } } } }
+  });
+}
+
+/* ---------------- RENDER: DASHBOARD ---------------- */
+
+let chartInstances = [];
+function renderDashboard(res){
+  const el = document.getElementById('tab-dashboard');
+  el.innerHTML = `
+    <h2>Dashboard Visual</h2>
+    <div class="panel-grid-2">
+      <div class="chart-box"><h3>Tren NKKIP</h3><canvas id="chartNKKIP" height="130"></canvas></div>
+      <div class="chart-box"><h3>Tren Biaya Jasa Kini</h3><canvas id="chartBJK" height="130"></canvas></div>
+    </div>
+    <div class="panel-grid-2">
+      <div class="chart-box"><h3>Komposisi Gender (Valuasi Terakhir)</h3><canvas id="chartGender" height="130"></canvas></div>
+      <div class="chart-box"><h3>NKKIP per Level Jabatan (Valuasi Terakhir)</h3><canvas id="chartLevel" height="130"></canvas></div>
+    </div>
+  `;
+  chartInstances.forEach(c=>c.destroy()); chartInstances=[];
+
+  chartInstances.push(new Chart(document.getElementById('chartNKKIP').getContext('2d'), {
+    type:'line', data:{ labels:YEARS, datasets:[{ label:'NKKIP', data:YEARS.map(y=>res.perYear[y].totalNKKIP), borderColor:'#0072BC', backgroundColor:'rgba(0,114,188,0.12)', fill:true, tension:0.25 }]},
+    options:{ plugins:{legend:{display:false}}, scales:{ y:{ ticks:{ callback:v=>fmtIDR(v) } } } }
+  }));
+  chartInstances.push(new Chart(document.getElementById('chartBJK').getContext('2d'), {
+    type:'line', data:{ labels:YEARS, datasets:[{ label:'Biaya Jasa Kini', data:YEARS.map(y=>res.perYear[y].totalBJK), borderColor:'#00A651', backgroundColor:'rgba(0,166,81,0.12)', fill:true, tension:0.25 }]},
+    options:{ plugins:{legend:{display:false}}, scales:{ y:{ ticks:{ callback:v=>fmtIDR(v) } } } }
+  }));
+
+  const detail2026 = res.perYear[2026].detail;
+  const nL = detail2026.filter(d=>d.gender==='L').length, nP = detail2026.filter(d=>d.gender==='P').length;
+  chartInstances.push(new Chart(document.getElementById('chartGender').getContext('2d'), {
+    type:'doughnut', data:{ labels:['Laki-laki','Perempuan'], datasets:[{ data:[nL,nP], backgroundColor:['#0072BC','#00A651'] }]},
+    options:{ plugins:{legend:{position:'bottom'}} }
+  }));
+
+  const levelMap = {};
+  detail2026.forEach(d=>{ const lv = d.level || '(tanpa level)'; levelMap[lv] = (levelMap[lv]||0) + d.nkkip; });
+  const levelSorted = Object.entries(levelMap).sort((a,b)=>b[1]-a[1]);
+  chartInstances.push(new Chart(document.getElementById('chartLevel').getContext('2d'), {
+    type:'bar', data:{ labels: levelSorted.map(x=>x[0]), datasets:[{ label:'NKKIP', data: levelSorted.map(x=>x[1]), backgroundColor:'#F2A900' }]},
+    options:{ indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{ ticks:{ callback:v=>fmtIDR(v) } } } }
+  }));
+}
+
+/* ---------------- EXPORT EXCEL ---------------- */
+
+function exportToExcel(res){
+  const wb = XLSX.utils.book_new();
+
+  const ringkasan = [['Tahun','Jml Pegawai','NKKIP','Biaya Jasa Kini','Diskonto','Kenaikan Gaji']];
+  YEARS.forEach(y=>ringkasan.push([y, res.employeesByYear[y].length, res.perYear[y].totalNKKIP, res.perYear[y].totalBJK, state.assumptions[y].diskonto, state.assumptions[y].kenaikanGaji]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ringkasan), 'Ringkasan');
+
+  YEARS.forEach(y=>{
+    const detail = [['Nama/ID','Level','JK','Usia','Masa Kerja Lalu','Masa Kerja Mendatang','NKKIP','Biaya Jasa Kini','Status Pensiun']];
+    res.perYear[y].detail.forEach(d=>detail.push([d.nama, d.level, d.gender, d.usiaValuasi, d.masaKerjaLalu, d.masaKerjaMendatang, d.nkkip, d.biayaJasaKini, d.statusPensiun]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detail), 'Detail_'+y);
+  });
+
+  [2025,2026].forEach(y=>{
+    const r = res.recon[y];
+    const lk = [
+      ['Keterangan','Nilai'],
+      ['NKKIP awal periode', r.opening],
+      ['Biaya Bunga', r.interest],
+      ['Biaya Jasa Kini', r.serviceCost],
+      ['Biaya Jasa Lalu', r.bjl],
+      ['(Keuntungan)/Kerugian - Perubahan Asumsi', r.gainLossAsumsi],
+      ['(Keuntungan)/Kerugian - Penyesuaian Pengalaman', r.gainLossPengalaman],
+      ['NKKIP akhir periode (aktual)', r.actualClosing],
+      ['Jumlah diakui Laba Rugi', r.serviceCost + r.interest + r.bjl],
+      ['OCI awal periode', r.ociAwal],
+      ['OCI akhir periode', r.ociAkhir],
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lk), 'LaporanKeuangan_'+y);
+  });
+
+  const proyeksi = [['Tahun Ke','Tahun Kalender','Ekspektasi Pembayaran','Kelompok']];
+  res.proyeksiArusKas.forEach(d=>proyeksi.push([d.tahunKe, d.tahunKalender, d.ekspektasi, d.kelompok]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(proyeksi), 'Proyeksi_Arus_Kas');
+
+  const sens = [['Skenario','NKKIP','Perubahan (Rp)','Perubahan (%)']];
+  res.sensitivitas.forEach(s=>sens.push([s.nama, s.nkkip, s.deltaRp, s.deltaPct]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sens), 'Sensitivitas');
+
+  XLSX.writeFile(wb, 'hasil_valuasi_psak219.xlsx');
+}
+
+/* ---------------- WIRE UP RUN & TABS ---------------- */
+
+document.getElementById('btn-run').addEventListener('click', ()=>{
+  state.mapPeg = {
+    nama: parseInt(document.getElementById('map-nama').value),
+    tgllahir: parseInt(document.getElementById('map-tgllahir').value),
+    tglmasuk: parseInt(document.getElementById('map-tglmasuk').value),
+    gender: parseInt(document.getElementById('map-gender').value),
+    level: parseInt(document.getElementById('map-level').value),
+    gaji: state.gajiSource==='kolom' ? parseInt(document.getElementById('map-gaji').value) : null,
+  };
+  if (state.gajiSource==='level' && (!state.gajiLevelRows || !state.gajiLevelRows.length)){
+    alert('Pilih dulu sheet Tabel Gaji per Level dan pastikan kolom Level & Nominal Gaji sudah terpetakan.');
+    return;
+  }
+  document.getElementById('run-status').textContent = 'Menghitung...';
+  setTimeout(()=>{
+    const res = runFullCalculation();
+    if (!res){ document.getElementById('run-status').textContent = 'Gagal - periksa data.'; return; }
+    state.results = res;
+    renderRingkasan(res);
+    renderMetode();
+    renderDetail(res);
+    renderProyeksi(res);
+    renderLK(res);
+    renderSensitivitas(res);
+    renderDashboard(res);
+    document.getElementById('run-status').textContent = `Selesai - ${res.employeesByYear[2026].length} pegawai (2026) berhasil dihitung.`;
+    document.getElementById('btn-export').style.display = 'block';
+    document.querySelector('.tab-btn[data-tab="tab-ringkasan"]').click();
+  }, 30);
+});
+
+document.getElementById('btn-export').addEventListener('click', ()=>{ if (state.results) exportToExcel(state.results); });
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+function renderEmptyStates(){
+  ['tab-ringkasan','tab-detail','tab-proyeksi','tab-lk','tab-sensitivitas','tab-dashboard'].forEach(id=>{
+    document.getElementById(id).innerHTML = `<div class="empty-state"><h3>Belum ada hasil</h3><p>Upload data pegawai &amp; tabel mortalita, atur asumsi, lalu klik "Jalankan Perhitungan" di panel kiri.</p></div>`;
+  });
+}
+
+/* ---------------- INIT ---------------- */
+renderAsumsiTab();
+renderEmptyStates();
+renderMetode();
+</script>
+</body>
+</html>
